@@ -168,6 +168,23 @@ describe("useMemoSave", () => {
     expect(mocks.newMemoName).toBeNull();
   });
 
+  it("discards the draft of a saved edit after the editor is reset", async () => {
+    // The reset empties the editor, and the autosave would store that as the edit's draft,
+    // stamped with the version before this save: the next edit would then say the memo changed.
+    mocks.memoSave.mockResolvedValue({ hasChanges: true, memoName: "memos/abc" });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const discardDraft = vi.fn();
+    const { result } = renderHook(() => useMemoSave({ memoName: "memos/abc", discardDraft }), { wrapper });
+
+    await act(async () => result.current());
+
+    const resetCall = mocks.dispatch.mock.calls.findIndex(([action]) => action.type === "reset");
+    expect(resetCall).toBeGreaterThanOrEqual(0);
+    expect(discardDraft).toHaveBeenCalledTimes(1);
+    expect(discardDraft.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.dispatch.mock.invocationCallOrder[resetCall]);
+  });
+
   it("preserves the new memo hoist when editing another memo", async () => {
     mocks.newMemoName = "memos/new";
     mocks.memoSave.mockResolvedValue({ hasChanges: true, memoName: "memos/existing" });

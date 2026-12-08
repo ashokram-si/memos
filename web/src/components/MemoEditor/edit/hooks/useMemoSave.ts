@@ -161,8 +161,6 @@ export function useMemoSave({
         return;
       }
 
-      // Prevent the autosave unmount flush from restoring the saved draft.
-      discardDraft();
       // A moved memo may leave the feed it was edited in; say where it went.
       if (result.moved) {
         toast.add({ title: t("memo.moved"), type: "success" });
@@ -177,6 +175,10 @@ export function useMemoSave({
       if (!memoName && defaultCreateTime) {
         dispatch(actions.setTimestamps({ createTime: defaultCreateTime, updateTime: defaultCreateTime }));
       }
+      // Discard the saved draft only after the editor is reset. The autosave stores every change,
+      // the reset too: for an edit it would leave an empty draft stamped with the memo's version
+      // before this save, and the next edit would say the memo changed since the draft began.
+      discardDraft();
 
       if (!memoName && !parentMemoName) {
         markNewMemo(result.memoName);

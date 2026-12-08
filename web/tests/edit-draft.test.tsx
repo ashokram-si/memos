@@ -139,5 +139,16 @@ describe("the draft of an edit", () => {
 
       expect(cacheService.has(KEY)).toBe(false);
     });
+
+    it("leaves nothing behind when a save resets the editor before it discards the draft", () => {
+      const view = open(memoOf());
+      act(() => api.dispatch(api.actions.updateContent("about to be saved")));
+      // The reset is a change too: discarded before it, the draft would be stored again, empty.
+      act(() => api.dispatch(api.actions.reset()));
+      act(() => api.discardDraft());
+      view.unmount();
+
+      expect(cacheService.has(KEY)).toBe(false);
+    });
   });
 });
